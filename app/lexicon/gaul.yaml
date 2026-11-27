@@ -1,0 +1,8 @@
+- term: "gpp"
+  replacement: "nggak apa-apa"
+  type: singkatan
+  mode_scope: podcast
+- term: "bgt"
+  replacement: "banget"
+  type: singkatan
+  mode_scope: podcast

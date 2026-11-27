@@ -1,0 +1,123 @@
+# Gender pada preset perlu diverifikasi dengan mendengarkan.
+# Preset anak dan lansia memakai voice design kalau VOICE_ID_* terisi, kalau tidak suara prebuilt.
+# beta: true berarti belum lolos uji konsistensi dengar.
+
+dewasa_laki:
+  name: "Budi, Laki-laki Dewasa"
+  gender: laki-laki
+  age_group: dewasa
+  voice: "Orus"
+  descriptor: Firm
+  beta: false
+  description: "Suara dewasa, tegas, enak untuk narasi dan penjelasan."
+  base_style: "laki-laki dewasa, tegas, jelas, logat Indonesia"
+  base_style_en: "adult Indonesian man, firm, clear articulation"
+  design_prompt: ""
+
+dewasa_perempuan:
+  name: "Sari, Perempuan Dewasa"
+  gender: perempuan
+  age_group: dewasa
+  voice: "Sulafat"
+  descriptor: Warm
+  beta: false
+  description: "Suara dewasa yang hangat untuk penjelasan dan dongeng."
+  base_style: "perempuan dewasa, ramah, hangat, logat Indonesia"
+  base_style_en: "adult Indonesian woman, warm, friendly"
+  design_prompt: ""
+
+anak_laki:
+  name: "Rafi, Anak Laki-laki"
+  gender: laki-laki
+  age_group: anak
+  voice: "${VOICE_ID_ANAK_LAKI:-Puck}"
+  descriptor: Upbeat
+  beta: true
+  description: "Karakter anak. Masih beta sampai uji dengar lolos."
+  base_style: "anak laki-laki usia sekitar 8 tahun, ceria, polos, bersemangat, logat Indonesia"
+  base_style_en: "Indonesian boy around 8, bright, earnest, energetic"
+  design_prompt: "anak laki-laki Indonesia sekitar 8 tahun, suara tinggi, ceria, polos, bersemangat, bukan suara orang dewasa"
+
+anak_perempuan:
+  name: "Nadia, Anak Perempuan"
+  gender: perempuan
+  age_group: anak
+  voice: "${VOICE_ID_ANAK_PEREMPUAN:-Leda}"
+  descriptor: Youthful
+  beta: true
+  description: "Karakter anak perempuan. Masih beta sampai uji dengar lolos."
+  base_style: "anak perempuan usia sekitar 8 tahun, ceria, ringan, logat Indonesia"
+  base_style_en: "Indonesian girl around 8, youthful, bright"
+  design_prompt: "anak perempuan Indonesia sekitar 8 tahun, suara tinggi, ceria, ringan, bukan suara orang dewasa"
+
+remaja_laki:
+  name: "Dimas, Remaja Laki-laki"
+  gender: laki-laki
+  age_group: remaja
+  voice: "Sadachbia"
+  descriptor: Lively
+  beta: false
+  description: "Suara remaja yang lincah."
+  base_style: "remaja laki-laki, lincah, natural, logat Indonesia"
+  base_style_en: "Indonesian teenage boy, lively, natural"
+  design_prompt: ""
+
+remaja_perempuan:
+  name: "Tiara, Remaja Perempuan"
+  gender: perempuan
+  age_group: remaja
+  voice: "Laomedeia"
+  descriptor: Upbeat
+  beta: false
+  description: "Suara remaja yang ringan dan antusias."
+  base_style: "remaja perempuan, ringan, antusias, logat Indonesia"
+  base_style_en: "Indonesian teenage girl, upbeat, light"
+  design_prompt: ""
+
+lansia_laki:
+  name: "Kakek Harto, Lansia Laki-laki"
+  gender: laki-laki
+  age_group: lansia
+  voice: "${VOICE_ID_LANSIA_LAKI:-Gacrux}"
+  descriptor: Mature
+  beta: true
+  description: "Karakter lansia. Masih beta sampai uji dengar lolos."
+  base_style: "laki-laki lansia, matang, tenang, sedikit berat, logat Indonesia"
+  base_style_en: "elderly Indonesian man, mature, calm, unhurried"
+  design_prompt: "laki-laki Indonesia lanjut usia, suara matang dan sedikit berat, tenang, bijak, bukan suara muda"
+
+lansia_perempuan:
+  name: "Nenek Ratna, Lansia Perempuan"
+  gender: perempuan
+  age_group: lansia
+  voice: "${VOICE_ID_LANSIA_PEREMPUAN:-Vindemiatrix}"
+  descriptor: Gentle
+  beta: true
+  description: "Karakter lansia perempuan. Masih beta sampai uji dengar lolos."
+  base_style: "perempuan lansia, lembut, hangat, sabar, logat Indonesia"
+  base_style_en: "elderly Indonesian woman, gentle, warm, patient"
+  design_prompt: "perempuan Indonesia lanjut usia, suara lembut dan hangat, sabar, bukan suara muda"
+
+narator_berita:
+  name: "Ardi Pro, Narator Berita"
+  gender: laki-laki
+  age_group: dewasa
+  voice: "Charon"
+  descriptor: Informative
+  beta: false
+  description: "Penyiar berita, artikulasi jelas, tempo stabil."
+  base_style: "penyiar berita, artikulasi jelas, netral, logat Indonesia"
+  base_style_en: "Indonesian news anchor, clear, neutral, steady"
+  design_prompt: ""
+
+asisten_ceria:
+  name: "Gadis AI, Asisten Virtual"
+  gender: perempuan
+  age_group: dewasa
+  voice: "Zephyr"
+  descriptor: Bright
+  beta: false
+  description: "Asisten virtual yang ramah dan jelas."
+  base_style: "asisten virtual perempuan, ramah, cerah, sangat jelas, logat Indonesia"
+  base_style_en: "bright Indonesian virtual assistant, friendly, very clear"
+  design_prompt: ""

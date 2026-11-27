@@ -1,0 +1,188 @@
+edukatif:
+  name: "Edukatif / Penjelasan"
+  description: "Penjelasan pelan dan jelas, seperti guru yang sabar."
+  style: "guru yang ramah sedang menjelaskan, pelan dan jelas, sabar, menekankan istilah penting, nada mengajak berpikir"
+  style_en: "a kind teacher explaining slowly and clearly, patient, stressing new terms"
+  default_voice: dewasa_perempuan
+  default_voice_2: ""
+  default_expression: normal
+  paragraph_gap_ms: 500
+  chapter_gap_ms: 0
+  normalizer_profile: edukatif
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "Fotosintesis adalah proses tumbuhan membuat makanannya sendiri. Bahannya ada 3: cahaya matahari, air, dan CO2."
+  pause_rules:
+    - pattern: "\\*\\*([^*]+)\\*\\*"
+      replace: "\\1 <short pause>"
+    - pattern: ":"
+      replace: ": <short pause>"
+    - pattern: "(?m)^(\\s*[-*]|\\s*\\d+\\.)\\s+"
+      replace: "<short pause> "
+
+berita:
+  name: "Berita / News"
+  description: "Penyiar berita nasional, netral, tempo stabil."
+  style: "penyiar berita televisi nasional, artikulasi jelas, netral, berwibawa, tempo stabil, tidak dramatis"
+  style_en: "a national television news anchor, clear, neutral, steady pace, not dramatic"
+  default_voice: narator_berita
+  default_voice_2: ""
+  default_expression: tegas
+  paragraph_gap_ms: 600
+  chapter_gap_ms: 0
+  normalizer_profile: berita
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "JAKARTA, 27/11/2026. Pemerintah mengalokasikan Rp1,5 triliun untuk perbaikan jalan, naik 12% dibanding tahun lalu."
+  pause_rules:
+    - pattern: "^([A-Z][A-Z .'-]{1,40},\\s+\\d{1,2}[/\\-]\\d{1,2}[/\\-]\\d{2,4})"
+      replace: "\\1 <short pause>"
+
+dongeng:
+  name: "Dongeng Anak"
+  description: "Pendongeng hangat, tempo pelan, ekspresif."
+  style: "pendongeng untuk anak-anak, hangat, ekspresif, suara sedikit berubah untuk tiap tokoh, tempo pelan, penuh rasa ajaib"
+  style_en: "a warm storyteller for children, expressive, slow, a little magical"
+  default_voice: dewasa_perempuan
+  default_voice_2: lansia_perempuan
+  default_expression: ceria
+  paragraph_gap_ms: 700
+  chapter_gap_ms: 0
+  normalizer_profile: dongeng
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "Pada suatu hari, di tepi hutan yang rimbun, hiduplah seekor kancil yang cerdik... Tiba-tiba, terdengar suara gemuruh!"
+  pause_rules:
+    - pattern: "^(Pada suatu hari)"
+      replace: "\\1 <short pause>"
+    - pattern: "\\.\\.\\."
+      replace: " <short pause>..."
+
+iklan:
+  name: "Iklan / Promo"
+  description: "Nada iklan radio, energik, harga dibaca persis."
+  style: "pembawa iklan radio yang energik dan meyakinkan, senyum terdengar di suara, menekankan harga dan ajakan di akhir"
+  style_en: "an energetic radio ad reader, convincing, smiling, stressing the price and the final call to action"
+  default_voice: asisten_ceria
+  default_voice_2: ""
+  default_expression: ceria
+  paragraph_gap_ms: 300
+  chapter_gap_ms: 0
+  normalizer_profile: iklan
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: mp3
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "Diskon 50% cuma sampai 30/11! Mulai Rp99.000 aja. Info: 0812-3456-7890."
+  pause_rules: []
+
+podcast:
+  name: "Podcast / Ngobrol"
+  description: "Dua host, obrolan santai. Maksimal dua pembicara, suara prebuilt."
+  style: "obrolan santai dua host podcast yang akrab, natural, sesekali tertawa kecil, tidak membaca naskah"
+  style_en: "a casual chat between two familiar podcast hosts, natural, not reading a script"
+  default_voice: dewasa_laki
+  default_voice_2: dewasa_perempuan
+  default_expression: normal
+  paragraph_gap_ms: 250
+  chapter_gap_ms: 0
+  normalizer_profile: podcast
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: mp3
+  max_text_chars:
+  multi_speaker: true
+  chunking: turns
+  sample_text: "Budi: Eh, lu udah coba fitur baru itu belum?\nSari: Udah dong, ternyata gampang banget, cuma 3 langkah."
+  pause_rules: []
+
+audiobook:
+  name: "Audiobook / Narasi Panjang"
+  description: "Narator tenang. Potongan per paragraf, jeda lebih panjang di awal bab."
+  style: "narator buku audio, tenang, konsisten dari awal sampai akhir, imersif, dialog tokoh dibaca sedikit berbeda"
+  style_en: "an audiobook narrator, calm, consistent, immersive, dialogue slightly distinct"
+  default_voice: dewasa_laki
+  default_voice_2: ""
+  default_expression: tenang
+  paragraph_gap_ms: 700
+  chapter_gap_ms: 1500
+  normalizer_profile: audiobook
+  recommended_model: gemini-3.8-flash-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: paragraph
+  sample_text: "Bab I. Hujan turun sejak sore. Rara menatap jendela, menunggu kabar yang tak kunjung datang."
+  pause_rules: []
+
+ceramah:
+  name: "Ceramah / Kajian Islami"
+  description: "Tempo pelan, istilah Arab dibaca jelas."
+  style: "penceramah kajian yang teduh, lembut tapi berwibawa, tempo pelan, pengucapan istilah Arab fasih dan jelas"
+  style_en: "a calm Islamic study speaker, gentle but dignified, slow, clear Arabic terms"
+  default_voice: dewasa_laki
+  default_voice_2: ""
+  default_expression: tenang
+  paragraph_gap_ms: 800
+  chapter_gap_ms: 0
+  normalizer_profile: ceramah
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "Assalamu'alaikum warahmatullahi wabarakatuh. Rasulullah SAW bersabda dalam HR. Bukhari, sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya."
+  pause_rules:
+    - pattern: "(Assalamu'alaikum[^.]*)"
+      replace: "\\1 <short pause>"
+    - pattern: "(QS\\.[^.]{0,80})"
+      replace: "<short pause> \\1 <short pause>"
+
+cs_ivr:
+  name: "Customer Service / IVR"
+  description: "Petugas yang sangat jelas. Nomor dibaca per digit."
+  style: "petugas layanan pelanggan yang sopan, ramah, profesional, sangat jelas, tidak terburu-buru"
+  style_en: "a polite customer service agent, professional, very clear, unhurried"
+  default_voice: asisten_ceria
+  default_voice_2: ""
+  default_expression: normal
+  paragraph_gap_ms: 400
+  chapter_gap_ms: 0
+  normalizer_profile: cs_ivr
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav_8k_mulaw
+  max_text_chars:
+  multi_speaker: false
+  chunking: sentence
+  sample_text: "Terima kasih telah menghubungi kami. Untuk cek pesanan, tekan 1. Untuk bicara dengan petugas, tekan 0. Layanan buka 08.00-17.00 WIB."
+  pause_rules: []
+
+dokumenter:
+  name: "Dokumenter"
+  description: "Narator film dokumenter, tempo pelan."
+  style: "narator film dokumenter, suara dalam dan tenang, penuh rasa ingin tahu, dramatis secara halus, tempo pelan"
+  style_en: "a documentary narrator, deep and calm, quietly curious, subtly dramatic, slow"
+  default_voice: narator_berita
+  default_voice_2: ""
+  default_expression: tenang
+  paragraph_gap_ms: 800
+  chapter_gap_ms: 0
+  normalizer_profile: dokumenter
+  recommended_model: gemini-3.8-flash-lite-tts
+  recommended_format: wav
+  max_text_chars:
+  multi_speaker: false
+  chunking: paragraph
+  sample_text: "Pada abad ke-7, pelabuhan ini menjadi persinggahan kapal dari berbagai negeri. Kini, lebih dari 2,3 juta orang tinggal di sekitarnya."
+  pause_rules:
+    - pattern: "(?<!\\w)(\\d{4,}|\\d+(?:[.,]\\d+)?\\s*%)"
+      replace: "<short pause> \\1"
