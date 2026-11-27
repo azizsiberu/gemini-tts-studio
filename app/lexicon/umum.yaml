@@ -1,0 +1,68 @@
+- term: "s.d."
+  replacement: "sampai dengan"
+  type: singkatan
+  case_sensitive: false
+- term: "dll."
+  replacement: "dan lain-lain"
+  type: singkatan
+  case_sensitive: false
+- term: dll
+  replacement: "dan lain-lain"
+  type: singkatan
+  case_sensitive: false
+- term: dsb
+  replacement: "dan sebagainya"
+  type: singkatan
+  case_sensitive: false
+- term: dst
+  replacement: "dan seterusnya"
+  type: singkatan
+  case_sensitive: false
+- term: dkk
+  replacement: "dan kawan-kawan"
+  type: singkatan
+  case_sensitive: false
+- term: "Jl."
+  replacement: jalan
+  type: singkatan
+  case_sensitive: false
+- term: "No."
+  replacement: nomor
+  type: singkatan
+  case_sensitive: false
+- term: yg
+  replacement: yang
+  type: singkatan
+  case_sensitive: false
+- term: tdk
+  replacement: tidak
+  type: singkatan
+  case_sensitive: false
+- term: sdh
+  replacement: sudah
+  type: singkatan
+  case_sensitive: false
+- term: dgn
+  replacement: dengan
+  type: singkatan
+  case_sensitive: false
+- term: utk
+  replacement: untuk
+  type: singkatan
+  case_sensitive: false
+- term: hlm
+  replacement: halaman
+  type: singkatan
+  case_sensitive: false
+- term: yth
+  replacement: "yang terhormat"
+  type: singkatan
+  case_sensitive: false
+- term: PT
+  replacement: "pe te"
+  type: singkatan
+  case_sensitive: true
+- term: Tbk
+  replacement: terbuka
+  type: singkatan
+  case_sensitive: true

@@ -1,0 +1,32 @@
+- term: DPR
+  replacement: "de pe er"
+  type: akronim
+  case_sensitive: true
+- term: KPK
+  replacement: "ka pe ka"
+  type: akronim
+  case_sensitive: true
+- term: BUMN
+  replacement: "be u em en"
+  type: akronim
+  case_sensitive: true
+- term: DNA
+  replacement: "de en a"
+  type: akronim
+  case_sensitive: true
+- term: UNESCO
+  replacement: unesko
+  type: akronim
+  case_sensitive: true
+- term: BPJS
+  replacement: "be pe je es"
+  type: akronim
+  case_sensitive: true
+- term: UMKM
+  replacement: "u em ka em"
+  type: akronim
+  case_sensitive: true
+- term: NPWP
+  replacement: "en pe we pe"
+  type: akronim
+  case_sensitive: true

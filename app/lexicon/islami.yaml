@@ -1,0 +1,16 @@
+- term: SAW
+  replacement: "shallallahu 'alaihi wa sallam"
+  type: istilah
+  case_sensitive: true
+- term: SWT
+  replacement: "subhanahu wa ta'ala"
+  type: istilah
+  case_sensitive: true
+- term: RA
+  replacement: "radhiyallahu 'anhu"
+  type: istilah
+  case_sensitive: true
+- term: AS
+  replacement: "'alaihissalam"
+  type: istilah
+  case_sensitive: true

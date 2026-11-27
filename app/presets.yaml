@@ -1,0 +1,90 @@
+dewasa_laki:
+  name: "Budi - Laki-laki Dewasa"
+  gender: laki-laki
+  age_group: dewasa
+  voice: Orus
+  descriptor: Firm
+  beta: false
+  blurb: "Tegas dan jelas untuk bacaan sehari-hari."
+  base_style: "laki-laki dewasa, suara tegas, artikulasi jelas, logat Indonesia"
+dewasa_perempuan:
+  name: "Sari - Perempuan Dewasa"
+  gender: perempuan
+  age_group: dewasa
+  voice: Sulafat
+  descriptor: Warm
+  beta: false
+  blurb: "Hangat dan ramah, enak untuk penjelasan."
+  base_style: "perempuan dewasa, ramah, hangat, logat Indonesia"
+anak_laki:
+  name: "Rafi - Anak Laki-laki"
+  gender: laki-laki
+  age_group: anak
+  voice: "${VOICE_ID_ANAK_LAKI:-Puck}"
+  descriptor: Upbeat
+  beta: true
+  blurb: "Ceria, usia sekitar 8 tahun. Masih beta sampai uji dengar."
+  base_style: "anak laki-laki usia sekitar 8 tahun, ceria, polos, bersemangat, logat Indonesia"
+anak_perempuan:
+  name: "Nadia - Anak Perempuan"
+  gender: perempuan
+  age_group: anak
+  voice: "${VOICE_ID_ANAK_PEREMPUAN:-Leda}"
+  descriptor: Youthful
+  beta: true
+  blurb: "Muda dan ringan. Masih beta sampai uji dengar."
+  base_style: "anak perempuan usia sekitar 8 tahun, ceria, lembut, polos, logat Indonesia"
+remaja_laki:
+  name: "Dimas - Remaja Laki-laki"
+  gender: laki-laki
+  age_group: remaja
+  voice: Sadachbia
+  descriptor: Lively
+  beta: false
+  blurb: "Lincah, seperti remaja yang sedang bercerita."
+  base_style: "remaja laki-laki, lincah, natural, logat Indonesia"
+remaja_perempuan:
+  name: "Tiara - Remaja Perempuan"
+  gender: perempuan
+  age_group: remaja
+  voice: Laomedeia
+  descriptor: Upbeat
+  beta: false
+  blurb: "Segar dan antusias, tempo ringan."
+  base_style: "remaja perempuan, segar, antusias, logat Indonesia"
+lansia_laki:
+  name: "Kakek Harto - Lansia Laki-laki"
+  gender: laki-laki
+  age_group: lansia
+  voice: "${VOICE_ID_LANSIA_LAKI:-Gacrux}"
+  descriptor: Mature
+  beta: true
+  blurb: "Lebih matang dan pelan. Masih beta sampai uji dengar."
+  base_style: "laki-laki lanjut usia, suara matang, pelan, bijak, logat Indonesia"
+lansia_perempuan:
+  name: "Nenek Ratna - Lansia Perempuan"
+  gender: perempuan
+  age_group: lansia
+  voice: "${VOICE_ID_LANSIA_PEREMPUAN:-Vindemiatrix}"
+  descriptor: Gentle
+  beta: true
+  blurb: "Lembut dan tenang. Masih beta sampai uji dengar."
+  base_style: "perempuan lanjut usia, lembut, hangat, pelan, logat Indonesia"
+narator_berita:
+  name: "Ardi Pro - Narator Berita"
+  gender: laki-laki
+  age_group: dewasa
+  voice: Charon
+  descriptor: Informative
+  beta: false
+  blurb: "Artikulasi berita, netral dan stabil."
+  base_style: "narator berita laki-laki dewasa, artikulatif, netral, logat Indonesia"
+asisten_ceria:
+  name: "Gadis AI - Asisten Virtual"
+  gender: perempuan
+  age_group: dewasa
+  voice: Zephyr
+  descriptor: Bright
+  beta: false
+  blurb: "Cerah dan jelas untuk sapaan layanan."
+  base_style: "asisten virtual perempuan, cerah, ramah, jelas, logat Indonesia"
