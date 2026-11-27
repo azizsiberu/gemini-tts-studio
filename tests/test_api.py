@@ -7,7 +7,14 @@ from app.config import Settings
 from app.errors import RetryableUpstream
 from app.gemini_client import GeminiTTSClient
 from app.main import create_app
-from tests.conftest import issue_key
+
+
+def issue_key(client: TestClient, secret: str, **body) -> dict:
+    payload = {"name": body.pop("name", "uji")}
+    payload.update(body)
+    response = client.post("/api/keys", json=payload, headers={"X-Admin-Secret": secret})
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
 def test_startup_rejects_short_or_missing_secret(monkeypatch):
