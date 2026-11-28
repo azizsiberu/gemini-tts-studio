@@ -7,6 +7,28 @@ from typing import Any
 from app.timeutil import iso_wib, wib_midnight
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'member',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    last_login_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    user_agent TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
 CREATE TABLE IF NOT EXISTS api_keys (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -16,9 +38,11 @@ CREATE TABLE IF NOT EXISTS api_keys (
     rate_limit_rpm INTEGER,
     quota_chars_per_day INTEGER,
     script_helper_allowed INTEGER NOT NULL DEFAULT 0,
+    user_id INTEGER,
     created_at TEXT NOT NULL,
     last_used_at TEXT,
-    revoked_at TEXT
+    revoked_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS usage_log (
@@ -94,6 +118,9 @@ class Database:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.executescript(SCHEMA)
+        cols = {row["name"] for row in self._conn.execute("PRAGMA table_info(api_keys)").fetchall()}
+        if "user_id" not in cols:
+            self._conn.execute("ALTER TABLE api_keys ADD COLUMN user_id INTEGER")
         self._conn.commit()
 
     def close(self) -> None:
@@ -127,13 +154,14 @@ class Database:
         rate_limit_rpm: int | None,
         quota_chars_per_day: int | None,
         script_helper_allowed: bool,
+        user_id: int | None = None,
     ) -> int:
         return self._exec(
             """
             INSERT INTO api_keys (
                 name, key_hash, prefix, active, rate_limit_rpm, quota_chars_per_day,
-                script_helper_allowed, created_at
-            ) VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+                script_helper_allowed, user_id, created_at
+            ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
             """,
             (
                 name,
@@ -142,12 +170,100 @@ class Database:
                 rate_limit_rpm,
                 quota_chars_per_day,
                 1 if script_helper_allowed else 0,
+                user_id,
                 iso_wib(),
             ),
         )
 
     def list_keys(self) -> list[sqlite3.Row]:
         return self._all("SELECT * FROM api_keys ORDER BY id ASC")
+
+    def list_keys_for_user(self, user_id: int) -> list[sqlite3.Row]:
+        return self._all("SELECT * FROM api_keys WHERE user_id = ? ORDER BY id DESC", (user_id,))
+
+    def find_active_key_for_user(self, user_id: int) -> sqlite3.Row | None:
+        return self._one(
+            """
+            SELECT * FROM api_keys
+            WHERE user_id = ? AND active = 1 AND revoked_at IS NULL
+            ORDER BY id ASC
+            LIMIT 1
+            """,
+            (user_id,),
+        )
+
+    def count_users(self) -> int:
+        row = self._one("SELECT COUNT(*) AS total FROM users")
+        return int(row["total"] if row else 0)
+
+    def create_user(
+        self,
+        *,
+        email: str,
+        name: str,
+        password_hash: str,
+        role: str = "member",
+    ) -> int:
+        return self._exec(
+            """
+            INSERT INTO users (email, name, password_hash, role, active, created_at)
+            VALUES (?, ?, ?, ?, 1, ?)
+            """,
+            (email, name, password_hash, role, iso_wib()),
+        )
+
+    def get_user(self, user_id: int) -> sqlite3.Row | None:
+        return self._one("SELECT * FROM users WHERE id = ?", (user_id,))
+
+    def find_user_by_email(self, email: str) -> sqlite3.Row | None:
+        return self._one("SELECT * FROM users WHERE email = ?", (email,))
+
+    def list_users(self) -> list[sqlite3.Row]:
+        return self._all("SELECT * FROM users ORDER BY id ASC")
+
+    def update_user(self, user_id: int, fields: dict[str, Any]) -> None:
+        allowed = {"name", "password_hash", "role", "active", "last_login_at"}
+        sets = []
+        params: list[Any] = []
+        for key, value in fields.items():
+            if key not in allowed:
+                continue
+            if key == "active" and not isinstance(value, int):
+                value = 1 if value else 0
+            sets.append(f"{key} = ?")
+            params.append(value)
+        if not sets:
+            return
+        params.append(user_id)
+        self._exec(f"UPDATE users SET {', '.join(sets)} WHERE id = ?", tuple(params))
+
+    def touch_user_login(self, user_id: int) -> None:
+        self.update_user(user_id, {"last_login_at": iso_wib()})
+
+    def create_session(
+        self,
+        *,
+        token_hash: str,
+        user_id: int,
+        expires_at: str,
+        user_agent: str = "",
+    ) -> None:
+        self._exec(
+            """
+            INSERT INTO sessions (token_hash, user_id, created_at, expires_at, user_agent)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (token_hash, user_id, iso_wib(), expires_at, user_agent[:200]),
+        )
+
+    def find_session(self, token_hash: str) -> sqlite3.Row | None:
+        return self._one("SELECT * FROM sessions WHERE token_hash = ?", (token_hash,))
+
+    def delete_session(self, token_hash: str) -> None:
+        self._exec("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
+
+    def delete_user_sessions(self, user_id: int) -> None:
+        self._exec("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
     def get_key(self, key_id: int) -> sqlite3.Row | None:
         return self._one("SELECT * FROM api_keys WHERE id = ?", (key_id,))

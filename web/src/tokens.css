@@ -1,42 +1,51 @@
 :root {
   color-scheme: light;
-  --bg: #fafaf7;
+  --bg: #f6f7fb;
+  --bg-elevated: rgba(255, 255, 255, 0.82);
   --surface: #ffffff;
-  --surface-2: #f3f2ee;
-  --border: #e6e4de;
-  --border-strong: #cfccc4;
-  --text: #111110;
-  --text-muted: #6b6a65;
-  --accent: #e5482a;
-  --accent-soft: rgba(229, 72, 42, 0.1);
-  --success: #2f7d4f;
-  --warning: #b26b00;
-  --danger: #c8321e;
-  --focus: #e5482a;
-  --display: 56px;
-  --display-lh: 60px;
+  --surface-2: #eff1f7;
+  --surface-3: #e4e7f0;
+  --border: rgba(15, 18, 28, 0.09);
+  --border-strong: rgba(15, 18, 28, 0.18);
+  --text: #0c0e14;
+  --text-muted: #5c6275;
+  --accent: #0077ff;
+  --accent-hover: #0066e0;
+  --accent-soft: rgba(0, 119, 255, 0.1);
+  --accent-border: rgba(0, 119, 255, 0.34);
+  --violet: #6246ea;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --focus: #0077ff;
+  --inset-highlight: rgba(255, 255, 255, 0.7);
+  --glow-blue: rgba(0, 119, 255, 0.11);
+  --glow-violet: rgba(98, 70, 234, 0.08);
+  --display: clamp(2.4rem, 5vw, 3.75rem);
+  --display-lh: 1.04;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #0b0b0a;
-  --surface: #131312;
-  --surface-2: #1a1a18;
-  --border: #262624;
-  --border-strong: #3a3936;
-  --text: #ededea;
-  --text-muted: #9a9893;
-  --accent: #ff5a36;
-  --accent-soft: rgba(255, 90, 54, 0.14);
-  --success: #4cc38a;
-  --warning: #f0a43a;
-  --danger: #ff6b57;
-  --focus: #ff5a36;
-}
-
-@media (max-width: 639px) {
-  :root {
-    --display: 40px;
-    --display-lh: 44px;
-  }
+  --bg: #000000;
+  --bg-elevated: rgba(13, 13, 17, 0.76);
+  --surface: #0d0d11;
+  --surface-2: #14141b;
+  --surface-3: #1c1c26;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text: #f7f8fa;
+  --text-muted: #8e92a4;
+  --accent: #0099ff;
+  --accent-hover: #29aaff;
+  --accent-soft: rgba(0, 153, 255, 0.14);
+  --accent-border: rgba(0, 153, 255, 0.38);
+  --violet: #7c5cff;
+  --success: #30d158;
+  --warning: #ffb340;
+  --danger: #ff5a5f;
+  --focus: #0099ff;
+  --inset-highlight: rgba(255, 255, 255, 0.055);
+  --glow-blue: rgba(0, 153, 255, 0.16);
+  --glow-violet: rgba(124, 92, 255, 0.12);
 }

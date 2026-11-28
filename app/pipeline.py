@@ -187,22 +187,23 @@ def plan_speech(body: dict, settings: Settings, db: Database) -> SpeechPlan:
         resolved_turns = []
         expr = None
         for index, (speaker, line) in enumerate(turns_in):
-            if voice_name and index == 0:
+            speaker_idx = speakers.index(speaker)
+            if voice_name and speaker_idx == 0:
                 preset = None
                 engine = voice_name
                 preset_id = None
             else:
                 chosen = None
                 if voice_ids:
-                    chosen = voice_ids[index]
-                elif index == 0 and body.get("voice"):
+                    chosen = voice_ids[speaker_idx]
+                elif speaker_idx == 0 and body.get("voice"):
                     chosen = body.get("voice")
-                elif mode and index == 0:
+                elif mode and speaker_idx == 0:
                     chosen = mode.default_voice
-                elif mode and index == 1:
+                elif mode and speaker_idx == 1:
                     chosen = mode.default_voice_2 or "dewasa_perempuan"
                 else:
-                    chosen = "dewasa_laki" if index == 0 else "dewasa_perempuan"
+                    chosen = "dewasa_laki" if speaker_idx == 0 else "dewasa_perempuan"
                 if chosen not in presets:
                     raise APIError(400, "invalid_request", f"Preset '{chosen}' tidak dikenal.")
                 preset = presets[chosen]

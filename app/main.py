@@ -14,7 +14,7 @@ from app.db import Database
 from app.errors import APIError
 from app.gemini_client import GeminiTTSClient
 from app.ratelimit import SlidingWindowLimiter
-from app.routers import admin, public, script, tts
+from app.routers import admin, auth, public, script, tts
 
 log = logging.getLogger("app")
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,7 @@ def create_app(
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_list(),
+            allow_credentials=True,
             allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Admin-Secret"],
         )
@@ -115,6 +116,7 @@ def create_app(
         )
 
     app.include_router(public.router)
+    app.include_router(auth.router)
     app.include_router(tts.router)
     app.include_router(script.router)
     app.include_router(admin.router)

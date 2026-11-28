@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     port: int = 8000
     gemini_mock: bool = False
     style_locale: str = "id"
+    allow_public_registration: bool = False
+    private_mode: bool = True
 
     @field_validator("admin_secret")
     @classmethod

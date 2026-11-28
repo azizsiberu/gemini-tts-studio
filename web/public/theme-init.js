@@ -1,9 +1,9 @@
 (function () {
   try {
     var stored = localStorage.getItem("theme");
-    var dark =
-      stored === "dark" ||
-      ((stored === "system" || !stored) && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    if (dark) document.documentElement.classList.add("dark");
-  } catch (e) {}
+    var dark = stored !== "light";
+    document.documentElement.classList.toggle("dark", dark);
+  } catch (e) {
+    document.documentElement.classList.add("dark");
+  }
 })();

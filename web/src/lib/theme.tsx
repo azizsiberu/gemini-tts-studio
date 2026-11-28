@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-type ThemeChoice = "light" | "dark" | "system";
+type ThemeChoice = "light" | "dark";
 
 type ThemeValue = {
   choice: ThemeChoice;
@@ -11,26 +11,14 @@ type ThemeValue = {
 
 const ThemeContext = createContext<ThemeValue | null>(null);
 
-function systemDark() {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>(() => {
     const stored = localStorage.getItem("theme");
-    if (stored === "light" || stored === "dark" || stored === "system") return stored;
-    return "system";
+    if (stored === "light" || stored === "dark") return stored;
+    return "dark";
   });
-  const [system, setSystem] = useState(systemDark);
 
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setSystem(media.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
-  const dark = choice === "dark" || (choice === "system" && system);
+  const dark = choice === "dark";
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -52,6 +40,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const value = useContext(ThemeContext);
-  if (!value) throw new Error("theme");
+  if (!value) throw new Error("ThemeProvider missing");
   return value;
 }

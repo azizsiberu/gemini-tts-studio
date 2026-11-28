@@ -41,10 +41,46 @@ export type Health = {
 };
 
 export type Usage = {
+  prefix?: string;
+  name?: string;
   chars_used_today: number;
   chars_remaining: number;
   quota_chars_per_day: number;
   requests_today: number;
+  reset_at?: string;
+};
+
+export type AuthUser = {
+  id: number;
+  email: string;
+  name: string;
+  role: "admin" | "member";
+  active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+};
+
+export type PersonalKey = {
+  id: number;
+  name: string;
+  prefix: string;
+  active: boolean;
+  revoked_at: string | null;
+  rate_limit_rpm: number;
+  quota_chars_per_day: number;
+  chars_used_today: number;
+  created_at: string;
+  last_used_at: string | null;
+};
+
+export type AuthMeResponse = {
+  user: AuthUser;
+  usage: Usage;
+  keys: PersonalKey[];
+};
+
+export type AdminUserRow = AuthUser & {
+  keys_count: number;
 };
 
 export type TtsResult = {

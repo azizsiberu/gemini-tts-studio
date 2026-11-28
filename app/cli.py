@@ -3,7 +3,14 @@ import json
 
 from app.config import Settings
 from app.db import Database
-from app.security import generate_api_key, hash_key, key_prefix
+from app.security import (
+    generate_api_key,
+    hash_key,
+    hash_password,
+    is_valid_email,
+    key_prefix,
+    normalize_email,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,10 +28,33 @@ def main(argv: list[str] | None = None) -> int:
     revoke = sub.add_parser("revoke")
     revoke.add_argument("--id", type=int, required=True)
 
+    create_user = sub.add_parser("create-user", help="Buat akun pengguna baru.")
+    create_user.add_argument("--email", required=True)
+    create_user.add_argument("--name", required=True)
+    create_user.add_argument("--password", required=True)
+    create_user.add_argument("--admin", action="store_true")
+
     args = parser.parse_args(argv)
     settings = Settings()
     db = Database(settings.database_path)
     try:
+        if args.cmd == "create-user":
+            email = normalize_email(args.email)
+            if not is_valid_email(email) or len(args.password) < 8:
+                print(json.dumps({"error": "Email tidak valid atau kata sandi kurang dari 8 karakter."}))
+                return 1
+            if db.find_user_by_email(email) is not None:
+                print(json.dumps({"error": "Email sudah terdaftar."}))
+                return 1
+            role = "admin" if args.admin else "member"
+            uid = db.create_user(
+                email=email,
+                name=args.name.strip(),
+                password_hash=hash_password(args.password),
+                role=role,
+            )
+            print(json.dumps({"id": uid, "email": email, "name": args.name.strip(), "role": role}, ensure_ascii=False))
+            return 0
         if args.cmd == "create-key":
             full = generate_api_key()
             key_id = db.create_key(

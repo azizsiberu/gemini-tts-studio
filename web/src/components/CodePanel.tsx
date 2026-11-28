@@ -1,4 +1,5 @@
-import { Check, Copy } from "lucide-react";
+import { Check, Code2, Copy } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import bash from "shiki/langs/bash.mjs";
 import javascript from "shiki/langs/javascript.mjs";
@@ -61,39 +62,70 @@ export function CodePanel({ input, apiKey }: { input: SnippetInput; apiKey: stri
   async function copy() {
     await navigator.clipboard.writeText(code);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1200);
+    window.setTimeout(() => setCopied(false), 1400);
   }
 
   return (
-    <section className="border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <p className="micro text-muted">Integrasi</p>
-        <div className="ml-auto flex gap-1" role="tablist">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              role="tab"
-              aria-selected={tab === item.id}
-              className={`h-9 border px-3 small ${tab === item.id ? "border-accent bg-accentSoft text-ink" : "border-transparent text-muted"}`}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+    <section className="f-card overflow-hidden">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface2 text-accent">
+            <Code2 size={14} />
+          </span>
+          <div>
+            <p className="text-[13px] font-semibold text-ink">Cuplikan Integrasi Langsung</p>
+            <p className="text-[11px] text-muted">Otomatis mengikuti mode, suara, dan format pilihanmu.</p>
+          </div>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1 rounded-xl border border-line bg-surface2 p-1" role="tablist">
+          {TABS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                role="tab"
+                aria-selected={active}
+                className={`relative h-8 rounded-lg px-3 text-[12px] font-medium transition-colors ${
+                  active ? "text-ink" : "text-muted hover:text-ink"
+                }`}
+                onClick={() => setTab(item.id)}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="code-tab-pill"
+                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                    className="absolute inset-0 rounded-lg border border-lineStrong bg-surface shadow-sm"
+                  />
+                ) : null}
+                <span className="relative z-10">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <p className="mono text-muted">Key di layar: {maskKey(apiKey)}. Salin memakai $TTS_API_KEY.</p>
-        <button className="inline-flex h-9 items-center gap-2 px-2 small" onClick={() => void copy()}>
-          {copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
-          {copied ? "Tersalin" : "Salin"}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface2/45 px-5 py-2.5">
+        <p className="mono text-[11.5px] text-muted">
+          Otentikasi: <span className="text-ink">{maskKey(apiKey)}</span> · Variabel env:{" "}
+          <span className="text-accent">$SWARA_API_KEY</span>
+        </p>
+        <button
+          className="btn-ghost inline-flex h-8 items-center gap-1.5 px-3 text-[12px] text-ink"
+          onClick={() => void copy()}
+        >
+          {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
+          {copied ? "Tersalin" : "Salin Kode"}
         </button>
       </div>
-      {html ? (
-        <div className="overflow-x-auto p-4" dangerouslySetInnerHTML={{ __html: html }} />
-      ) : (
-        <pre className="overflow-x-auto p-4 mono text-ink">{code}</pre>
-      )}
+
+      <div className="bg-surface2/25">
+        {html ? (
+          <div className="overflow-x-auto p-5" dangerouslySetInnerHTML={{ __html: html }} />
+        ) : (
+          <pre className="overflow-x-auto p-5 mono text-ink">{code}</pre>
+        )}
+      </div>
     </section>
   );
 }

@@ -433,3 +433,57 @@ def admin_usage(request: Request) -> dict:
         "cost_limit_usd": settings.cost_limit(),
         "currency_note": "Angka biaya adalah estimasi dari COST_PER_1M_CHARS_USD, bukan tagihan Google.",
     }
+
+
+@router.get("/api/admin/users")
+def admin_users(request: Request) -> dict:
+    db = request.app.state.db
+    rows = db.list_users()
+    return {
+        "users": [
+            {
+                "id": row["id"],
+                "email": row["email"],
+                "name": row["name"],
+                "role": row["role"],
+                "active": bool(row["active"]),
+                "created_at": row["created_at"],
+                "last_login_at": row["last_login_at"],
+                "keys_count": len(db.list_keys_for_user(row["id"])),
+            }
+            for row in rows
+        ]
+    }
+
+
+@router.patch("/api/admin/users/{user_id}")
+def admin_patch_user(user_id: int, body: dict, request: Request) -> dict:
+    db = request.app.state.db
+    row = db.get_user(user_id)
+    if row is None:
+        raise APIError(404, "not_found", "Akun tidak ditemukan.")
+    fields: dict = {}
+    if "active" in body:
+        active = bool(body.get("active"))
+        fields["active"] = 1 if active else 0
+        if not active:
+            db.delete_user_sessions(user_id)
+    if "role" in body:
+        role = str(body.get("role") or "").strip().lower()
+        if role not in {"admin", "member"}:
+            raise APIError(400, "invalid_request", "Role harus admin atau member.")
+        fields["role"] = role
+    if not fields:
+        raise APIError(400, "invalid_request", "Tidak ada perubahan.")
+    db.update_user(user_id, fields)
+    updated = db.get_user(user_id)
+    return {
+        "id": updated["id"],
+        "email": updated["email"],
+        "name": updated["name"],
+        "role": updated["role"],
+        "active": bool(updated["active"]),
+        "created_at": updated["created_at"],
+        "last_login_at": updated["last_login_at"],
+        "keys_count": len(db.list_keys_for_user(updated["id"])),
+    }

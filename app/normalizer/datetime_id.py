@@ -182,7 +182,8 @@ def replace_times(text: str, ampm_range: bool = False) -> str:
         return spoken + _zone(match.group(3))
 
     text = _RANGE.sub(rng, text)
-    return _CLOCK.sub(clock, text)
+    text = _CLOCK.sub(clock, text)
+    return re.sub(r"\b(pukul|jam)\s+pukul\b", r"\1", text, flags=re.IGNORECASE)
 
 
 def replace_ordinals_and_roman(text: str) -> str:
