@@ -1,72 +1,203 @@
-# Studio TTS
+# Swara — Studio TTS Bahasa Indonesia
 
-Web app dan REST API yang mengubah teks Bahasa Indonesia menjadi suara dengan Gemini TTS. Kunci Gemini hanya ada di server. Klien memakai App API Key yang diterbitkan admin.
+Web app dan REST API yang mengubah naskah Bahasa Indonesia menjadi audio siap tayang di atas Gemini TTS. Kunci Gemini (`GEMINI_API_KEY`) hanya disimpan di server. Akses pengguna dikunci lewat **akun sesi pribadi** dan **App API Key (`gtts_...`)**.
 
-Model default: `gemini-3.8-flash-lite-tts`. Opsi kualitas: `gemini-3.8-flash-tts`. Keduanya dipanggil lewat Interactions API (`google-genai` >= 2.25, `api_version=v1beta`). Teks dibaca apa adanya. Gaya bicara dikirim terpisah di `speech_metadata.style`. Audio per potongan diminta sebagai `audio/l16`, digabung tanpa fade, lalu dibungkus WAV. MP3, OGG, dan WAV 8 kHz mulaw lewat ffmpeg.
+Model default: `gemini-3.8-flash-lite-tts`. Opsi kualitas tinggi: `gemini-3.8-flash-tts`. Keduanya dipanggil lewat Interactions API (`google-genai` >= 2.25, `api_version=v1beta`). Gaya bicara dikirim terpisah di `speech_metadata.style`. Audio per potongan diambil sebagai `audio/l16`, digabung menjadi WAV, atau dikonversi ke MP3, OGG, dan WAV 8 kHz mulaw lewat `ffmpeg`.
 
-## Yang ada di MVP
+---
 
-- Auth App API Key (SHA-256 di SQLite). Tidak ada demo key. Key lengkap hanya muncul sekali saat dibuat.
-- `ADMIN_SECRET` wajib, minimal 32 karakter. Endpoint key, mode tulis, dan kamus hanya untuk admin.
-- Rate limit per menit dan kuota karakter harian per key. Cache hit tidak memotong kuota. Reset kuota pukul 00.00 WIB.
-- 10 preset suara, 6 ekspresi, 9 mode konten, plus mode custom dari panel admin.
-- Normalisasi Bahasa Indonesia dan kamus yang bisa ditambah admin. `POST /api/normalize`.
-- Chunking per kalimat (audiobook per paragraf, podcast per giliran), retry dengan backoff untuk 429 dan 5xx, timeout jadi 504.
-- WAV, MP3, OGG, `wav_8k_mulaw`. Cache file di `data/cache`.
-- Script Helper ada, tetapi mati secara default (`SCRIPT_HELPER_ENABLED=false`) dan harus diizinkan per key.
-- UI studio dan panel admin (Vite, React, TypeScript, Tailwind, Motion). Font di-host sendiri.
+## Fitur Utama
 
-## Yang ditunda
+- **Autentikasi & Mode Kunci Pemilik (`PRIVATE_MODE=true`, `ALLOW_PUBLIC_REGISTRATION=false`)**:
+  - Pendaftar pertama otomatis menjadi **Admin Ruang Kontrol**.
+  - Setelah akun pemilik dibuat, pendaftaran publik otomatis tertutup (`403 registration_closed`) dan halaman web menampilkan layar login pribadi.
+  - Sesi memakai cookie `HttpOnly`, sandi di-hash dengan PBKDF2-HMAC-SHA256.
+- **Pemisahan Kunci Gemini & App API Key**:
+  - `GEMINI_API_KEY` (`AIza...`) hanya ada di `.env` server.
+  - `SWARA_API_KEY` (`gtts_...`) adalah App API Key buatan server Swara (disimpan sebagai hash SHA-256 di SQLite). Dipakai klien/bot lewat header `X-API-Key` atau `Authorization: Bearer`.
+- **Rate Limit & Kuota Harian**: per key/akun, reset pukul 00.00 WIB. Cache hit tidak memotong kuota.
+- **Normalisasi Bahasa Indonesia**: rupiah, angka, tanggal, jam WIB/WITA/WIT, singkatan, istilah Islami/gaul, plus kamus custom di Ruang Kontrol (`/admin`).
+- **10 Preset Suara, 6 Ekspresi, 9 Mode Produksi** (termasuk Podcast 2 pembicara dan Audiobook hingga 20.000 karakter).
 
-- Uji dengar konsistensi suara sebelum rilis publik. Preset anak dan lansia ditandai beta karena masih fallback prebuilt sampai `VOICE_ID_*` diisi lewat `scripts/design_voices.py`.
-- Perbandingan style Indonesia dan Inggris. Keduanya tersimpan. Default `STYLE_LOCALE=id`.
-- Streaming audio, podcast dengan suara voice design (v1 menolaknya), Extended Voice Library, PostgreSQL, Redis, notifikasi kuota, impor kamus CSV, dan endpoint MCP.
-- Tes UI otomatis Playwright dan axe. Build frontend dan pytest backend yang dijaga di CI.
+---
 
-## Persyaratan
+## Katalog Suara (`voice`)
 
-- Python 3.12, ffmpeg
-- Node 22 hanya untuk build UI. Server produksi menjalankan Python.
-- Untuk deploy: Docker dan Caddy.
+Daftar preset bawaan di `app/presets.yaml` (bisa juga dicek live di `GET /api/voices`):
 
-## Konfigurasi
+| ID `voice` | Nama | Usia & Karakter | Suara Engine | Status |
+| --- | --- | --- | --- | --- |
+| `dewasa_laki` | Budi | Dewasa, laki-laki, tegas — cocok narasi & penjelasan | `Orus` | Stabil |
+| `dewasa_perempuan` | Sari | Dewasa, perempuan, hangat & ramah — penjelasan & dongeng | `Sulafat` | Stabil |
+| `narator_berita` | Ardi Pro | Dewasa, laki-laki, artikulasi jelas & stabil — berita/dokumenter | `Charon` | Stabil |
+| `asisten_ceria` | Gadis AI | Dewasa, perempuan, cerah & jelas — asisten virtual/IVR/iklan | `Zephyr` | Stabil |
+| `remaja_laki` | Dimas | Remaja, laki-laki, lincah & natural | `Sadachbia` | Stabil |
+| `remaja_perempuan` | Tiara | Remaja, perempuan, ringan & antusias | `Laomedeia` | Stabil |
+| `anak_laki` | Rafi | Anak laki-laki (~8 thn), ceria & polos | `VOICE_ID_ANAK_LAKI` / `Puck` | Beta |
+| `anak_perempuan` | Nadia | Anak perempuan (~8 thn), ceria & ringan | `VOICE_ID_ANAK_PEREMPUAN` / `Leda` | Beta |
+| `lansia_laki` | Kakek Harto | Lansia laki-laki, matang, tenang, sedikit berat | `VOICE_ID_LANSIA_LAKI` / `Gacrux` | Beta |
+| `lansia_perempuan` | Nenek Ratna | Lansia perempuan, lembut, hangat, sabar | `VOICE_ID_LANSIA_PEREMPUAN` / `Vindemiatrix` | Beta |
+
+> **Ekspresi (`expression`)**: `normal`, `ceria`, `tenang`, `tegas`, `sedih`, `berbisik`.
+> **Mode produksi (`mode`)**: `berita`, `edukatif`, `dongeng`, `iklan`, `podcast`, `audiobook`, `ceramah`, `cs_ivr`, `dokumenter`.
+> **Suara prebuilt langsung (`voice_name`)**: opsional, bisa memilih langsung dari 30 suara prebuilt Gemini (mis. `Kore`, `Zephyr`, `Puck`, `Charon`, `Orus`, `Fenrir`) tanpa preset gaya Indonesia.
+
+---
+
+## Persyaratan & Konfigurasi
+
+- Python 3.12+ dan `ffmpeg` (untuk MP3/OGG/mulaw)
+- Node 22+ untuk build UI (`web/dist`)
+
+Salin konfigurasi awal:
 
 ```bash
 cp .env.example .env
-chmod 600 .env
 ```
 
-Isi `ADMIN_SECRET` dengan string acak minimal 32 karakter. Isi `GEMINI_API_KEY` dari Google AI Studio. Jangan commit `.env` dan jangan menempel secret di chat.
+Isi variabel penting di `.env` (jangan pernah commit `.env`):
 
-Untuk mencoba tanpa jaringan ke Gemini:
+```env
+# Kunci asli dari Google AI Studio (hanya di server)
+GEMINI_API_KEY=AIzaSy...
+# Biarkan kosong kecuali membaca key dari file secret Docker/K8s
+GEMINI_API_KEY_FILE=
 
-```bash
-GEMINI_MOCK=true
+# String acak minimal 32 karakter untuk otorisasi darurat admin
+ADMIN_SECRET=ganti-dengan-string-acak-minimal-32-karakter
+
+# Mode kunci khusus pemilik (default)
+PRIVATE_MODE=true
+ALLOW_PUBLIC_REGISTRATION=false
+
+# Set true jika ingin uji lokal tanpa koneksi ke Gemini (output nada uji)
+GEMINI_MOCK=false
 ```
 
-Mock mengembalikan nada uji, bukan suara manusia. Health tetap melaporkan `gemini_mock`.
+---
 
-Key pertama:
-
-```bash
-python -m app.cli create-key --name studio
-```
-
-Perintah itu mencetak key lengkap satu kali. Simpan di tempat aman.
-
-## Menjalankan lokal
+## Menjalankan Lokal
 
 ```bash
 python -m venv .venv
-. .venv/bin/activate
+# Linux/macOS: . .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+
 pip install -e ".[dev]"
 cd web && npm ci && npm run build && cd ..
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Buka `http://127.0.0.1:8000`. Panel admin di `/admin`.
+1. Buka `http://127.0.0.1:8000`.
+2. Buat akun pertama pada layar **Setup Akun Pemilik** (otomatis menjadi **Admin**).
+3. Setelah akun pertama dibuat, pendaftaran otomatis tertutup untuk orang lain.
 
-## Tes
+Menambah akun manual lewat CLI (tanpa membuka registrasi publik):
+
+```bash
+python -m app.cli create-user --email user@domain.com --name "Nama" --password "sandi-minimal-8-karakter"
+# Tambahkan --admin jika ingin menjadikannya admin
+```
+
+---
+
+## Cara Mendapatkan & Memakai API Key (`SWARA_API_KEY`)
+
+Perlu dibedakan:
+- **`GEMINI_API_KEY`** → kunci Google AI Studio (hanya di `.env` server).
+- **`SWARA_API_KEY`** (`gtts_...`) → App API Key dari server Swara untuk memanggil endpoint `/api/tts` dan `/api/normalize`.
+
+Key lengkap hanya muncul **satu kali** saat dibuat (server hanya menyimpan hash SHA-256). Cara membuat key baru:
+
+1. **Dari Web App (`/account`)**: klik profilmu di pojok kanan atas → **Kunci API Pribadi** → isi label → **Terbitkan Kunci** → salin key `gtts_...`.
+2. **Dari Ruang Kontrol (`/admin`)**: tab **Kunci API** → isi label, RPM/kuota opsional → **Buat Key**.
+3. **Dari CLI**:
+   ```bash
+   python -m app.cli create-key --name bot-voiceover
+   ```
+
+Kirim key lewat header `X-API-Key: $SWARA_API_KEY` atau `Authorization: Bearer $SWARA_API_KEY`.
+
+---
+
+## Contoh Pemakaian API
+
+Swagger interaktif tersedia di `http://127.0.0.1:8000/api/docs`.
+
+### 1. Cek kesehatan server (tanpa key)
+
+```bash
+curl -s http://127.0.0.1:8000/api/health
+```
+
+### 2. Cek katalog suara & ekspresi
+
+```bash
+curl -s http://127.0.0.1:8000/api/voices
+```
+
+### 3. Pratinjau normalisasi Bahasa Indonesia
+
+```bash
+curl -s http://127.0.0.1:8000/api/normalize \
+  -H "X-API-Key: $SWARA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Pukul 07.30 WIB. Alokasi Rp1,5 triliun, naik 12%.","mode":"berita"}'
+```
+
+### 4. Render teks menjadi audio (pilih suara & ekspresi)
+
+```bash
+curl -s http://127.0.0.1:8000/api/tts \
+  -H "X-API-Key: $SWARA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Pukul 07.30 WIB, alokasi anggaran mencapai Rp1,5 triliun.",
+    "mode": "berita",
+    "voice": "dewasa_perempuan",
+    "expression": "tegas",
+    "format": "mp3",
+    "response": "json"
+  }'
+```
+
+- Gunakan `"response": "audio"` jika ingin langsung menerima file audio biner (plus header `X-Request-Id`, `X-Chars`, `X-Cached`, `X-Quota-Remaining`).
+- Gunakan `"style": "arahan bebas maks 300 karakter"` untuk menimpa gaya bawaan mode & ekspresi.
+
+### 5. Mode Podcast (2 pembicara)
+
+```bash
+curl -s http://127.0.0.1:8000/api/tts \
+  -H "X-API-Key: $SWARA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mode": "podcast",
+    "voices": ["dewasa_laki", "dewasa_perempuan"],
+    "text": "Budi: Eh, sudah coba fitur barunya belum?\nSari: Sudah dong, ternyata cuma 3 langkah.",
+    "format": "mp3",
+    "response": "json"
+  }'
+```
+
+### 6. Suara prebuilt Gemini langsung (tanpa preset Indonesia)
+
+```bash
+curl -s http://127.0.0.1:8000/api/tts \
+  -H "X-API-Key: $SWARA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Halo dunia.","voice_name":"Kore","format":"wav","response":"json"}'
+```
+
+### Kode Error
+
+Semua error berbentuk `{"error":{"code":"...","message":"..."}}`:
+`invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `unauthenticated`, `invalid_credentials`, `email_taken`, `registration_closed`, `account_disabled`, `forbidden`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
+
+---
+
+## Tes & Docker
+
+Menjalankan linter, unit test, dan build UI:
 
 ```bash
 ruff check app tests scripts
@@ -74,62 +205,11 @@ pytest
 cd web && npm run build
 ```
 
-## Docker
+Deploy dengan Docker + Caddy:
 
 ```bash
 docker compose config
 docker compose up -d --build
 ```
 
-Caddy memegang port 80 dan 443, lalu meneruskan ke app di jaringan internal. Set `DOMAIN` ke subdomain yang sudah mengarah ke server supaya sertifikat Let's Encrypt terbit. `ACME_EMAIL` diisi alamat yang valid.
-
-Volume `./data` menyimpan SQLite dan cache. Entrypoint menyesuaikan pemilik folder itu lalu menjalankan proses sebagai user `appuser` (uid 10001). Backup yang perlu disalin harian: `data/app.db`. Cache tidak perlu di-backup.
-
-## Contoh API
-
-Health, tanpa key:
-
-```bash
-curl -s http://127.0.0.1:8000/api/health
-```
-
-Pratinjau normalisasi:
-
-```bash
-curl -s http://127.0.0.1:8000/api/normalize \
-  -H "X-API-Key: $TTS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"JAKARTA, 27/11/2026. Alokasi Rp1,5 triliun, naik 12%.","mode":"berita"}'
-```
-
-Teks menjadi audio:
-
-```bash
-curl -s http://127.0.0.1:8000/api/tts \
-  -H "X-API-Key: $TTS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"Selamat pagi, ini kabar terbaru hari ini.","mode":"berita","format":"mp3","response":"json"}'
-```
-
-Buat key (admin):
-
-```bash
-curl -s http://127.0.0.1:8000/api/keys \
-  -H "X-Admin-Secret: $ADMIN_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"bot-voiceover","quota_chars_per_day":100000}'
-```
-
-Error selalu berbentuk `{"error":{"code":"...","message":"..."}}`. Kode yang dipakai: `invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
-
-## Keamanan
-
-- Hash key yang disimpan, bukan key mentah. List key hanya menampilkan prefix 8 karakter.
-- Log memuat panjang teks dan sidik hash, bukan isi teks dan bukan secret.
-- `/api/health` hanya bilang kunci Gemini terpasang atau tidak.
-- CORS mengikuti `CORS_ORIGINS`. Kosong berarti tidak membuka origin lain.
-- Header `Content-Security-Policy` dan `X-Content-Type-Options` dipasang di setiap respons.
-
-## Suara sebelum rilis publik
-
-Dokumentasi Gemini hanya memberi deskriptor (Firm, Warm, dan seterusnya), bukan gender. Gender di preset masih perlu didengar. Untuk anak dan lansia, jalankan `scripts/design_voices.py` sekali, simpan `voice_...` di env, lalu `scripts/render_samples.py` untuk sampel statis. Ulangi tiap preset beberapa kali dengan kalimat yang sama sebelum badge beta dilepas.
+Volume `./data` menyimpan database `data/app.db` (wajib backup rutin) dan folder `data/cache`.
