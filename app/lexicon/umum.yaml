@@ -1,0 +1,60 @@
+- term: "dll."
+  replacement: "dan lain-lain"
+  type: singkatan
+- term: "dll"
+  replacement: "dan lain-lain"
+  type: singkatan
+- term: "dsb."
+  replacement: "dan sebagainya"
+  type: singkatan
+- term: "dsb"
+  replacement: "dan sebagainya"
+  type: singkatan
+- term: "dst."
+  replacement: "dan seterusnya"
+  type: singkatan
+- term: "dst"
+  replacement: "dan seterusnya"
+  type: singkatan
+- term: "s.d."
+  replacement: "sampai dengan"
+  type: singkatan
+- term: "Jl."
+  replacement: "jalan"
+  type: singkatan
+- term: "No."
+  replacement: "nomor"
+  type: singkatan
+- term: "yg"
+  replacement: "yang"
+  type: singkatan
+- term: "tdk"
+  replacement: "tidak"
+  type: singkatan
+- term: "sdh"
+  replacement: "sudah"
+  type: singkatan
+- term: "utk"
+  replacement: "untuk"
+  type: singkatan
+- term: "dr"
+  replacement: "dari"
+  type: singkatan
+- term: "thn"
+  replacement: "tahun"
+  type: singkatan
+- term: "PT"
+  replacement: "pe te"
+  type: singkatan
+  case_sensitive: true
+- term: "Tbk"
+  replacement: "terbuka"
+  type: singkatan
+- term: "CO2"
+  replacement: "ce o dua"
+  type: akronim
+  case_sensitive: true
+- term: "H2O"
+  replacement: "ha dua o"
+  type: akronim
+  case_sensitive: true

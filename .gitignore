@@ -1,0 +1,16 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.mypy_cache/
+data/*
+!data/.gitkeep
+web/node_modules/
+web/dist/
+.DS_Store
+*.wav
+!static/samples/.gitkeep
