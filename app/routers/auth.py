@@ -242,9 +242,6 @@ def create_my_key(body: dict, request: Request, user=Depends(require_session_use
     name = str(body.get("name") or "").strip()
     if not name or len(name) > 60:
         raise APIError(400, "invalid_request", "Nama kunci wajib diisi (maks 60 karakter).")
-    active_keys = [k for k in db.list_keys_for_user(user["id"]) if k["active"] and not k["revoked_at"]]
-    if len(active_keys) >= 5:
-        raise APIError(400, "invalid_request", "Batas 5 kunci aktif per akun tercapai. Cabut kunci lama dulu.")
     full = generate_api_key()
     key_id = db.create_key(
         name=name,

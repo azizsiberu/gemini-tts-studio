@@ -119,3 +119,22 @@ def test_normalizer_avoids_duplicate_pukul(api):
     normalized = res.json()["normalized_text"]
     assert "pukul pukul" not in normalized.lower()
     assert "tujuh lewat tiga puluh menit" in normalized.lower()
+
+
+def test_personal_api_keys_have_no_max_limit(api):
+    client, _app = api
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Unlimited User", "email": "unlimited@swara.id", "password": "password123"},
+    )
+    assert reg.status_code == 200, reg.text
+
+    for i in range(7):
+        res = client.post("/api/auth/me/keys", json={"name": f"Key {i + 1}"})
+        assert res.status_code == 200, res.text
+        assert res.json()["key"].startswith("gtts_")
+
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200
+    active_keys = [k for k in me.json()["keys"] if k["active"] and not k["revoked_at"]]
+    assert len(active_keys) >= 8
