@@ -1,3 +1,4 @@
+import contextvars
 import logging
 import re
 import threading
@@ -9,7 +10,7 @@ from app.cache import AudioCache
 from app.chunker import Chunk, chunk_text
 from app.config import Settings
 from app.db import Database, today_start_iso
-from app.errors import APIError, FatalUpstream, RetryableUpstream
+from app.errors import APIError, FatalUpstream, RetryableUpstream, retry_after_header
 from app.gemini_client import GeminiTTSClient
 from app.modes import Mode, apply_pauses, build_style, load_modes
 from app.normalizer import (
@@ -341,7 +342,12 @@ def _map_upstream(exc: Exception) -> APIError:
     if isinstance(exc, RetryableUpstream):
         if exc.timeout:
             return APIError(504, "upstream_timeout", "Gemini timeout setelah beberapa percobaan.")
-        return APIError(502, "upstream_error", "Gemini gagal setelah beberapa percobaan.")
+        return APIError(
+            503,
+            "upstream_unavailable",
+            "Gemini sibuk setelah beberapa percobaan. Coba lagi sebentar.",
+            {"Retry-After": retry_after_header(exc.retry_after)},
+        )
     if isinstance(exc, RuntimeError):
         return APIError(502, "upstream_error", "Konversi audio gagal. Periksa ffmpeg.")
     return APIError(502, "upstream_error", "Gagal menyusun audio.")
@@ -399,8 +405,9 @@ def _synthesize_pcm(plan: SpeechPlan, client: GeminiTTSClient, settings: Setting
                 with lock:
                     error.setdefault("exc", exc)
 
+    parent = contextvars.copy_context()
     threads = [
-        threading.Thread(target=work, args=(index, chunk), daemon=True)
+        threading.Thread(target=parent.run, args=(work, index, chunk), daemon=True)
         for index, chunk in enumerate(plan.chunks)
     ]
     for thread in threads:

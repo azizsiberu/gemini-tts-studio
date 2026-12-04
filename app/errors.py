@@ -1,3 +1,18 @@
+import math
+
+
+def retry_after_header(delay: float | None, default: int = 2) -> str:
+    if delay is None:
+        return str(default)
+    try:
+        seconds = float(delay)
+    except (TypeError, ValueError):
+        return str(default)
+    if seconds <= 0:
+        return str(default)
+    return str(max(1, math.ceil(seconds)))
+
+
 class APIError(Exception):
     def __init__(
         self,

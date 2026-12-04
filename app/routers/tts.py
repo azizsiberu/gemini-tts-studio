@@ -5,6 +5,7 @@ from fastapi.responses import Response
 
 from app.db import today_start_iso
 from app.errors import APIError
+from app.gemini_queue import bind_gemini_key
 from app.pipeline import (
     cache_material,
     enforce_cost,
@@ -76,31 +77,32 @@ def tts(body: dict, request: Request, key_row=Depends(require_app_key)):
     if not cached:
         enforce_quota(db, settings, key_row, plan.chars, "tts")
         enforce_cost(db, settings)
-    try:
-        result = render(plan, request.app.state.tts, settings, cache) if not cached else {
-            "audio": hit[0],
-            "mime": hit[1]["mime"],
-            "duration_s": hit[1]["duration_s"],
-            "chunks": hit[1]["chunks"],
-            "cached": True,
-        }
-    except APIError as exc:
-        db.add_usage(
-            key_id=key_row["id"],
-            type_="tts",
-            chars=0,
-            chunks=len(plan.chunks),
-            model=plan.model,
-            voice=plan.preset_id or plan.engine_voice,
-            mode=plan.mode.id if plan.mode else None,
-            format_=plan.fmt,
-            cached=False,
-            status=exc.code,
-            duration_s=None,
-            cost_estimate_usd=0,
-            request_id=request_id,
-        )
-        raise
+    with bind_gemini_key(key_row["prefix"]):
+        try:
+            result = render(plan, request.app.state.tts, settings, cache) if not cached else {
+                "audio": hit[0],
+                "mime": hit[1]["mime"],
+                "duration_s": hit[1]["duration_s"],
+                "chunks": hit[1]["chunks"],
+                "cached": True,
+            }
+        except APIError as exc:
+            db.add_usage(
+                key_id=key_row["id"],
+                type_="tts",
+                chars=0,
+                chunks=len(plan.chunks),
+                model=plan.model,
+                voice=plan.preset_id or plan.engine_voice,
+                mode=plan.mode.id if plan.mode else None,
+                format_=plan.fmt,
+                cached=False,
+                status=exc.code,
+                duration_s=None,
+                cost_estimate_usd=0,
+                request_id=request_id,
+            )
+            raise
     cost = 0.0 if result["cached"] else estimate_cost(settings, plan.model, plan.chars)
     db.add_usage(
         key_id=key_row["id"],

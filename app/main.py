@@ -62,6 +62,7 @@ def create_app(
         settings.cache_enabled,
     )
     app.state.tts = tts_client or GeminiTTSClient(settings)
+    app.state.gemini_queue = app.state.tts.queue
 
     if settings.cors_list():
         app.add_middleware(
