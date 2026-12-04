@@ -432,6 +432,7 @@ def admin_usage(request: Request) -> dict:
         "by_key": list(by_key.values()),
         "cost_limit_usd": settings.cost_limit(),
         "currency_note": "Angka biaya adalah estimasi dari COST_PER_1M_CHARS_USD, bukan tagihan Google.",
+        "gemini_queue": request.app.state.gemini_queue.stats(),
     }
 
 

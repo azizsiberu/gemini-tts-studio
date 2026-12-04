@@ -16,6 +16,7 @@ Model default: `gemini-3.8-flash-lite-tts`. Opsi kualitas tinggi: `gemini-3.8-fl
   - `GEMINI_API_KEY` (`AIza...`) hanya ada di `.env` server.
   - `SWARA_API_KEY` (`gtts_...`) adalah App API Key buatan server Swara (disimpan sebagai hash SHA-256 di SQLite). Dipakai klien/bot lewat header `X-API-Key` atau `Authorization: Bearer`.
 - **Rate Limit & Kuota Harian**: per key/akun, reset pukul 00.00 WIB. Cache hit tidak memotong kuota.
+- **Antrean Gemini**: setiap panggilan Gemini (bukan cache hit) melewati pembatas proses — konkurensi global, pacer RPM, dan slot per app key. Burst menunggu di antrean. Antrean penuh atau menunggu terlalu lama dibalas `429` + `Retry-After`. `429`/`500`/`503` dari Gemini diulang dengan backoff; kalau tetap gagal, responsnya `503` + `Retry-After`.
 - **Normalisasi Bahasa Indonesia**: rupiah, angka, tanggal, jam WIB/WITA/WIT, singkatan, istilah Islami/gaul, plus kamus custom di Ruang Kontrol (`/admin`).
 - **10 Preset Suara, 6 Ekspresi, 9 Mode Produksi** (termasuk Podcast 2 pembicara dan Audiobook hingga 20.000 karakter).
 
@@ -72,6 +73,14 @@ ALLOW_PUBLIC_REGISTRATION=false
 
 # Set true jika ingin uji lokal tanpa koneksi ke Gemini (output nada uji)
 GEMINI_MOCK=false
+
+# Antrean ke Gemini. Cache hit tidak masuk antrean.
+GEMINI_MAX_CONCURRENCY=2
+GEMINI_RPM=10
+GEMINI_PER_KEY_CONCURRENCY=1
+GEMINI_QUEUE_TIMEOUT_S=30
+GEMINI_MAX_QUEUE=16
+GEMINI_MAX_RETRIES=4
 ```
 
 ---
@@ -191,7 +200,24 @@ curl -s http://127.0.0.1:8000/api/tts \
 ### Kode Error
 
 Semua error berbentuk `{"error":{"code":"...","message":"..."}}`:
-`invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `unauthenticated`, `invalid_credentials`, `email_taken`, `registration_closed`, `account_disabled`, `forbidden`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
+`invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `unauthenticated`, `invalid_credentials`, `email_taken`, `registration_closed`, `account_disabled`, `forbidden`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `gemini_queue_full`, `gemini_queue_timeout`, `upstream_unavailable`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
+
+`429` dari antrean (`gemini_queue_full`, `gemini_queue_timeout`) dan `503` setelah retry habis (`upstream_unavailable`) selalu membawa header `Retry-After`.
+
+### Antrean Gemini
+
+Panggilan TTS dan Script Helper yang benar-benar mengenai Gemini lewat satu antrean di proses:
+
+| Variabel | Default | Arti |
+| --- | --- | --- |
+| `GEMINI_MAX_CONCURRENCY` | `2` | Slot Gemini yang boleh terpakai bersamaan |
+| `GEMINI_RPM` | `10` | Permintaan baru per menit. `10` supaya burst antre, bukan langsung menabrak batas RPM per menit. Sesuaikan dengan kuota proyek dan sisakan headroom. `0` mematikan pacer |
+| `GEMINI_PER_KEY_CONCURRENCY` | `1` | Slot per app key, supaya satu key tidak menghabiskan slot key lain |
+| `GEMINI_QUEUE_TIMEOUT_S` | `30` | Detik maksimum menunggu slot |
+| `GEMINI_MAX_QUEUE` | `16` | Permintaan yang boleh menunggu. Selebihnya langsung `429` |
+| `GEMINI_MAX_RETRIES` | `4` | Ulangan setelah `429`/`500`/`503` (plus timeout). Delay memakai `Retry-After` atau `retryDelay` dari Gemini bila ada; kalau tidak, backoff eksponensial dengan jitter |
+
+Cache hit tidak mengambil slot. Log per panggilan hanya memuat prefix key, lama antre (`wait_ms`), jumlah percobaan, dan status akhir — bukan teks, bukan API key. `GET /api/health` dan `GET /api/admin/usage` memuat `gemini_queue`: `queued`, `in_flight`, `per_key`, `rejects`, `retries`.
 
 ---
 

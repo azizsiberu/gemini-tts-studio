@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.db import today_start_iso
-from app.errors import APIError, FatalUpstream, RetryableUpstream
+from app.errors import APIError, FatalUpstream, RetryableUpstream, retry_after_header
+from app.gemini_queue import bind_gemini_key
 from app.modes import load_modes
 from app.pipeline import enforce_quota, log_text, new_request_id
 from app.routers.deps import enforce_rate_limit, require_app_key
@@ -49,13 +50,23 @@ def script(body: dict, request: Request, key_row=Depends(require_app_key)) -> di
     enforce_quota(request.app.state.db, settings, key_row, len(text), "script")
     log_text(key_row["prefix"], text)
     try:
-        result = run_script(source=text, mode=mode, settings=settings, client=request.app.state.tts)
+        with bind_gemini_key(key_row["prefix"]):
+            result = run_script(source=text, mode=mode, settings=settings, client=request.app.state.tts)
     except FatalUpstream as exc:
         raise APIError(502, "upstream_error", "Script Helper gagal memanggil model.") from exc
     except RetryableUpstream as exc:
-        code = "upstream_timeout" if exc.timeout else "upstream_error"
-        status = 504 if exc.timeout else 502
-        raise APIError(status, code, "Script Helper gagal setelah beberapa percobaan.") from exc
+        if exc.timeout:
+            raise APIError(
+                504,
+                "upstream_timeout",
+                "Script Helper timeout setelah beberapa percobaan.",
+            ) from exc
+        raise APIError(
+            503,
+            "upstream_unavailable",
+            "Script Helper gagal setelah beberapa percobaan. Coba lagi sebentar.",
+            {"Retry-After": retry_after_header(exc.retry_after)},
+        ) from exc
     request_id = new_request_id()
     request.app.state.db.add_usage(
         key_id=key_row["id"],

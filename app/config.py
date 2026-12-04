@@ -18,7 +18,12 @@ class Settings(BaseSettings):
     chunk_concurrency: int = 2
     chunk_gap_ms: int = 0
     gemini_timeout_s: float = 60
-    gemini_max_retries: int = 3
+    gemini_max_retries: int = 4
+    gemini_max_concurrency: int = 2
+    gemini_rpm: int = 10
+    gemini_per_key_concurrency: int = 1
+    gemini_queue_timeout_s: float = 30
+    gemini_max_queue: int = 16
     rate_limit_rpm: int = 20
     quota_chars_per_day: int = 50_000
     global_daily_cost_limit_usd: str = ""
