@@ -35,12 +35,14 @@ class RetryableUpstream(Exception):
         retry_after: float | None = None,
         timeout: bool = False,
         message: str = "",
+        daily_quota: bool = False,
     ) -> None:
         super().__init__(message or "upstream")
         self.status = status
         self.retry_after = retry_after
         self.timeout = timeout
         self.message = message
+        self.daily_quota = daily_quota
 
 
 class FatalUpstream(Exception):
