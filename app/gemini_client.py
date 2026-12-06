@@ -1,4 +1,5 @@
 import base64
+import json
 import logging
 import random
 import re
@@ -280,20 +281,113 @@ class GeminiTTSClient:
         if isinstance(exc, (RetryableUpstream, FatalUpstream)):
             raise exc
         name = type(exc).__name__.lower()
-        if isinstance(exc, TimeoutError) or "timeout" in name:
+        status_i = _exception_status(exc)
+        if status_i is None and (isinstance(exc, TimeoutError) or "timeout" in name):
             raise RetryableUpstream(timeout=True, message="timeout") from exc
-        status = getattr(exc, "code", None)
-        try:
-            status_i = int(status) if status is not None else None
-        except (TypeError, ValueError):
-            status_i = None
         retry_after = _retry_after(exc)
         message = str(getattr(exc, "message", None) or exc)
+        daily = _is_daily_quota(exc, message)
+        if status_i is None and _is_resource_exhausted(exc, message):
+            status_i = 429
         if status_i in {408, 429, 500, 502, 503, 504}:
-            raise RetryableUpstream(status_i, retry_after=retry_after, message=message) from exc
+            raise RetryableUpstream(
+                status_i,
+                retry_after=retry_after,
+                message=message,
+                daily_quota=daily and status_i == 429,
+            ) from exc
         if status_i is None and "server" in name:
             raise RetryableUpstream(503, message=message) from exc
         raise FatalUpstream(status_i, message or "Gemini menolak permintaan") from exc
+
+
+def _as_status(value) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return value if 100 <= value <= 599 else None
+    if isinstance(value, str) and value.strip().isdigit():
+        number = int(value.strip())
+        return number if 100 <= number <= 599 else None
+    return None
+
+
+def _exception_status(exc: BaseException | None, depth: int = 0) -> int | None:
+    """HTTP status from classic ClientError.code or interactions status_code."""
+    if depth > 3 or exc is None:
+        return None
+    for attr in ("code", "status_code"):
+        found = _as_status(getattr(exc, attr, None))
+        if found is not None:
+            return found
+    response = getattr(exc, "response", None)
+    if response is not None:
+        found = _as_status(getattr(response, "status_code", None))
+        if found is not None:
+            return found
+    for attr in ("body", "details", "response_json"):
+        found = _status_in_payload(getattr(exc, attr, None))
+        if found is not None:
+            return found
+    cause = exc.__cause__
+    if cause is not None and cause is not exc:
+        return _exception_status(cause, depth + 1)
+    return None
+
+
+def _status_in_payload(value, depth: int = 0) -> int | None:
+    if depth > 4 or value is None:
+        return None
+    if isinstance(value, dict):
+        for key in ("code", "status_code"):
+            found = _as_status(value.get(key))
+            if found is not None:
+                return found
+        status = value.get("status")
+        if isinstance(status, str) and status.strip().upper() == "RESOURCE_EXHAUSTED":
+            return 429
+        for item in value.values():
+            found = _status_in_payload(item, depth + 1)
+            if found is not None:
+                return found
+        return None
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            found = _status_in_payload(item, depth + 1)
+            if found is not None:
+                return found
+    return None
+
+
+def _is_resource_exhausted(exc: BaseException, message: str) -> bool:
+    status = getattr(exc, "status", None)
+    if isinstance(status, str) and status.strip().upper() == "RESOURCE_EXHAUSTED":
+        return True
+    blob = f"{message} {type(exc).__name__}".upper()
+    if "RESOURCE_EXHAUSTED" in blob or type(exc).__name__ == "RateLimitError":
+        return True
+    for attr in ("body", "details", "response_json"):
+        found = _status_in_payload(getattr(exc, attr, None))
+        if found == 429:
+            return True
+    return False
+
+
+def _is_daily_quota(exc: BaseException, message: str) -> bool:
+    parts = [message]
+    for attr in ("body", "details", "response_json"):
+        value = getattr(exc, attr, None)
+        if value is None:
+            continue
+        try:
+            parts.append(json.dumps(value, default=str)[:4000])
+        except TypeError:
+            parts.append(str(value)[:4000])
+    blob = " ".join(parts).lower()
+    compact = blob.replace("_", "").replace("-", "").replace(" ", "")
+    if "perday" in compact or "dailyquota" in compact:
+        return True
+    return "exceeded your current quota" in blob
 
 
 def _status_label(exc: RetryableUpstream) -> str:
@@ -308,7 +402,7 @@ def _retry_after(exc: Exception) -> float | None:
     header = _header_retry_after(exc)
     if header is not None and header > 0:
         return header
-    for attr in ("details", "response_json", "error"):
+    for attr in ("details", "response_json", "body", "error"):
         if hasattr(exc, attr):
             found = _find_retry_delay(getattr(exc, attr))
             if found is not None:

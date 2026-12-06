@@ -4,7 +4,7 @@ from app.db import today_start_iso
 from app.errors import APIError, FatalUpstream, RetryableUpstream, retry_after_header
 from app.gemini_queue import bind_gemini_key
 from app.modes import load_modes
-from app.pipeline import enforce_quota, log_text, new_request_id
+from app.pipeline import daily_quota_error, enforce_quota, log_text, new_request_id
 from app.routers.deps import enforce_rate_limit, require_app_key
 from app.script_helper import run_script
 
@@ -61,6 +61,8 @@ def script(body: dict, request: Request, key_row=Depends(require_app_key)) -> di
                 "upstream_timeout",
                 "Script Helper timeout setelah beberapa percobaan.",
             ) from exc
+        if exc.daily_quota:
+            raise daily_quota_error() from exc
         raise APIError(
             503,
             "upstream_unavailable",

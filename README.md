@@ -200,9 +200,9 @@ curl -s http://127.0.0.1:8000/api/tts \
 ### Kode Error
 
 Semua error berbentuk `{"error":{"code":"...","message":"..."}}`:
-`invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `unauthenticated`, `invalid_credentials`, `email_taken`, `registration_closed`, `account_disabled`, `forbidden`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `gemini_queue_full`, `gemini_queue_timeout`, `upstream_unavailable`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
+`invalid_request`, `invalid_mode`, `too_many_speakers`, `missing_api_key`, `invalid_api_key`, `key_disabled`, `invalid_admin_secret`, `unauthenticated`, `invalid_credentials`, `email_taken`, `registration_closed`, `account_disabled`, `forbidden`, `script_helper_disabled`, `text_too_long`, `rate_limited`, `quota_exceeded`, `cost_limit_reached`, `gemini_queue_full`, `gemini_queue_timeout`, `gemini_daily_quota`, `upstream_unavailable`, `upstream_error`, `gemini_not_configured`, `upstream_timeout`.
 
-`429` dari antrean (`gemini_queue_full`, `gemini_queue_timeout`) dan `503` setelah retry habis (`upstream_unavailable`) selalu membawa header `Retry-After`.
+`429` dari antrean (`gemini_queue_full`, `gemini_queue_timeout`) dan `503` setelah retry habis (`upstream_unavailable`) selalu membawa header `Retry-After`. `gemini_daily_quota` juga `429` + `Retry-After`.
 
 ### Antrean Gemini
 
@@ -218,6 +218,8 @@ Panggilan TTS dan Script Helper yang benar-benar mengenai Gemini lewat satu antr
 | `GEMINI_MAX_RETRIES` | `4` | Ulangan setelah `429`/`500`/`503` (plus timeout). Delay memakai `Retry-After` atau `retryDelay` dari Gemini bila ada; kalau tidak, backoff eksponensial dengan jitter |
 
 Cache hit tidak mengambil slot. Log per panggilan hanya memuat prefix key, lama antre (`wait_ms`), jumlah percobaan, dan status akhir — bukan teks, bukan API key. `GET /api/health` dan `GET /api/admin/usage` memuat `gemini_queue`: `queued`, `in_flight`, `per_key`, `rejects`, `retries`.
+
+`429` dari Interactions API (`RateLimitError`, field `status_code`) dan `ClientError` `RESOURCE_EXHAUSTED` diulang dengan backoff. `Retry-After` atau `retryDelay` dipakai sebagai jeda kalau Gemini mengirimnya. Setelah percobaan habis, batas per menit membalas `503` `upstream_unavailable` + `Retry-After`. Kuota harian (pesan "exceeded your current quota" atau quotaId `PerDay`) juga diulang dulu; kalau tetap habis, responsnya `429` `gemini_daily_quota` dengan `Retry-After` sampai tengah malam Pacific (`America/Los_Angeles`), karena kuota harian Gemini direset pada waktu itu. Keduanya tidak pernah menjadi `502`.
 
 ---
 

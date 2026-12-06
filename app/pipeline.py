@@ -1,4 +1,3 @@
-import contextvars
 import logging
 import re
 import threading
@@ -12,6 +11,7 @@ from app.config import Settings
 from app.db import Database, today_start_iso
 from app.errors import APIError, FatalUpstream, RetryableUpstream, retry_after_header
 from app.gemini_client import GeminiTTSClient
+from app.gemini_queue import bind_gemini_key, current_gemini_key
 from app.modes import Mode, apply_pauses, build_style, load_modes
 from app.normalizer import (
     apply_normalize_override,
@@ -28,7 +28,7 @@ from app.presets import (
     load_presets,
 )
 from app.security import text_fingerprint
-from app.timeutil import seconds_until_wib_midnight
+from app.timeutil import seconds_until_pacific_midnight, seconds_until_wib_midnight
 
 log = logging.getLogger("app.pipeline")
 
@@ -342,6 +342,8 @@ def _map_upstream(exc: Exception) -> APIError:
     if isinstance(exc, RetryableUpstream):
         if exc.timeout:
             return APIError(504, "upstream_timeout", "Gemini timeout setelah beberapa percobaan.")
+        if exc.daily_quota:
+            return daily_quota_error()
         return APIError(
             503,
             "upstream_unavailable",
@@ -351,6 +353,15 @@ def _map_upstream(exc: Exception) -> APIError:
     if isinstance(exc, RuntimeError):
         return APIError(502, "upstream_error", "Konversi audio gagal. Periksa ffmpeg.")
     return APIError(502, "upstream_error", "Gagal menyusun audio.")
+
+
+def daily_quota_error() -> APIError:
+    return APIError(
+        429,
+        "gemini_daily_quota",
+        "Kuota harian Gemini untuk proyek ini habis. Coba lagi setelah reset tengah malam Pacific.",
+        {"Retry-After": str(seconds_until_pacific_midnight())},
+    )
 
 
 def _synthesize_pcm(plan: SpeechPlan, client: GeminiTTSClient, settings: Settings) -> bytes:
@@ -386,28 +397,32 @@ def _synthesize_pcm(plan: SpeechPlan, client: GeminiTTSClient, settings: Setting
     error: dict[str, Exception] = {}
     lock = threading.Lock()
     sem = threading.Semaphore(max(1, settings.chunk_concurrency))
+    # A new thread starts with an empty context. Bind the app key inside the
+    # worker. One shared Context.run across these threads raises
+    # "cannot enter context ... is already entered" once two chunks overlap.
+    app_key = current_gemini_key()
 
     def work(index: int, chunk: Chunk) -> None:
-        if error:
-            return
-        with sem:
+        with bind_gemini_key(app_key):
             if error:
                 return
-            try:
-                results[index] = client.synthesize(
-                    model=plan.model,
-                    text=chunk.text,
-                    style=plan.style_used,
-                    voice=plan.engine_voice,
-                    sample_rate=plan.sample_rate,
-                )
-            except Exception as exc:  # noqa: BLE001
-                with lock:
-                    error.setdefault("exc", exc)
+            with sem:
+                if error:
+                    return
+                try:
+                    results[index] = client.synthesize(
+                        model=plan.model,
+                        text=chunk.text,
+                        style=plan.style_used,
+                        voice=plan.engine_voice,
+                        sample_rate=plan.sample_rate,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    with lock:
+                        error.setdefault("exc", exc)
 
-    parent = contextvars.copy_context()
     threads = [
-        threading.Thread(target=parent.run, args=(work, index, chunk), daemon=True)
+        threading.Thread(target=work, args=(index, chunk), daemon=True)
         for index, chunk in enumerate(plan.chunks)
     ]
     for thread in threads:
