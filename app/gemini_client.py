@@ -202,6 +202,7 @@ class GeminiTTSClient:
         from google import genai
 
         self._sdk = genai.Client(
+            vertexai=False,
             api_key=self.settings.resolved_gemini_key(),
             http_options={
                 "api_version": "v1beta",
