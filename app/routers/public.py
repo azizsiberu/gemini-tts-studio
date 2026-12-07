@@ -28,6 +28,7 @@ def health(request: Request) -> dict:
         "ffmpeg": shutil.which("ffmpeg") is not None,
         "version": __version__,
         "script_helper_enabled": bool(settings.script_helper_enabled),
+        "gemini_queue": request.app.state.gemini_queue.stats(),
     }
 
 
