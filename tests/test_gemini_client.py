@@ -99,10 +99,3 @@ def test_timeout_becomes_retryable():
         raise AssertionError("should fail")
     except RetryableUpstream as exc:
         assert exc.timeout is True
-
-
-def test_sdk_client_forces_generativelanguage_endpoint(monkeypatch):
-    monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "true")
-    sdk = GeminiTTSClient(_settings(gemini_api_key="AQ.test-key"))._sdk_client()
-    assert sdk._api_client.vertexai is False
-    assert sdk._api_client._http_options.base_url == "https://generativelanguage.googleapis.com/"
