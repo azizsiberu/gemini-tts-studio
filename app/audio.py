@@ -24,6 +24,19 @@ def join_pcm(parts: list[tuple[bytes, int]], sample_rate: int) -> bytes:
     return bytes(out)
 
 
+def extract_pcm(raw: bytes) -> bytes:
+    """Return raw PCM bytes. If upstream returned a WAV container (e.g. with RIFF header
+    and trailing C2PA provenance metadata), strip the container and return only audio frames.
+    """
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WAVE":
+        try:
+            with wave.open(io.BytesIO(raw), "rb") as handle:
+                return handle.readframes(handle.getnframes())
+        except wave.Error:
+            return raw
+    return raw
+
+
 def pcm_to_wav(pcm: bytes, sample_rate: int = 24000) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as handle:

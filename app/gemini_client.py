@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from typing import TypeVar
 
-from app.audio import mock_pcm
+from app.audio import extract_pcm, mock_pcm
 from app.config import Settings
 from app.errors import APIError, FatalUpstream, RetryableUpstream
 from app.gemini_queue import GeminiQueue, current_gemini_key
@@ -149,15 +149,21 @@ class GeminiTTSClient:
             raise FatalUpstream(None, "Gemini API Key belum terpasang")
         client = self._sdk_client()
         try:
-            interaction = client.interactions.create(
-                model=model,
-                input=instructions,
-                timeout=self.settings.gemini_timeout_s,
-                api_version="v1beta",
-            )
+            if self._use_generate_content(client):
+                response = client.models.generate_content(
+                    model=model,
+                    contents=instructions,
+                )
+                text = getattr(response, "text", None) or ""
+            else:
+                interaction = client.interactions.create(
+                    model=model,
+                    input=instructions,
+                    timeout=self.settings.gemini_timeout_s,
+                )
+                text = getattr(interaction, "output_text", None) or ""
         except Exception as exc:  # noqa: BLE001
             self._raise_mapped(exc)
-        text = getattr(interaction, "output_text", None) or ""
         if not text:
             raise FatalUpstream(None, "Model teks tidak mengembalikan naskah")
         return text
@@ -243,6 +249,8 @@ class GeminiTTSClient:
 
     def _sdk_call(self, payload: dict) -> bytes:
         client = self._sdk_client()
+        if self._use_generate_content(client):
+            return self._sdk_generate_content(client, payload)
         try:
             interaction = client.interactions.create(
                 model=payload["model"],
@@ -250,7 +258,6 @@ class GeminiTTSClient:
                 response_format=payload["response_format"],
                 generation_config=payload["generation_config"],
                 timeout=self.settings.gemini_timeout_s,
-                api_version="v1beta",
             )
         except Exception as exc:  # noqa: BLE001
             self._raise_mapped(exc)
@@ -259,22 +266,136 @@ class GeminiTTSClient:
         if not data:
             raise FatalUpstream(None, "Gemini tidak mengembalikan audio")
         if isinstance(data, str):
-            return base64.b64decode(data)
-        return bytes(data)
+            return extract_pcm(base64.b64decode(data))
+        return extract_pcm(bytes(data))
+
+    def _use_generate_content(self, client) -> bool:
+        """Vertex AI Express Mode (API key without project/location) does not expose /interactions."""
+        api_client = getattr(client, "_api_client", None)
+        if api_client is None:
+            return False
+        return bool(api_client.vertexai and not (api_client.project and api_client.location))
+
+    def _sdk_generate_content(self, client, payload: dict) -> bytes:
+        from google.genai import types
+
+        parts: list[types.Part] = []
+        for turn in payload.get("input") or []:
+            for item in turn.get("content") or []:
+                meta = None
+                for ann in item.get("annotations") or []:
+                    if ann.get("type") == "speech_metadata":
+                        meta = types.SpeechMetadata(
+                            speaker=ann.get("speaker"),
+                            style=ann.get("style"),
+                        )
+                        break
+                parts.append(types.Part(text=item["text"], speech_metadata=meta))
+
+        raw_speech = (payload.get("generation_config") or {}).get("speech_config")
+        if isinstance(raw_speech, list) and raw_speech:
+            speech_config = types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                        voice_name=raw_speech[0]["voice"],
+                    )
+                )
+            )
+        elif isinstance(raw_speech, dict) and raw_speech.get("speakers"):
+            speech_config = types.SpeechConfig(
+                multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
+                    speaker_voice_configs=[
+                        types.SpeakerVoiceConfig(
+                            speaker=sp["speaker"],
+                            voice_config=types.VoiceConfig(
+                                prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                                    voice_name=sp["voice"],
+                                )
+                            ),
+                        )
+                        for sp in raw_speech["speakers"]
+                    ]
+                )
+            )
+        else:
+            speech_config = None
+
+        config = types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=speech_config,
+        )
+        try:
+            response = client.models.generate_content(
+                model=payload["model"],
+                contents=[types.Content(role="user", parts=parts)],
+                config=config,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._raise_mapped(exc)
+
+        chunks: list[bytes] = []
+        for cand in getattr(response, "candidates", None) or []:
+            content = getattr(cand, "content", None)
+            for part in getattr(content, "parts", None) or []:
+                inline = getattr(part, "inline_data", None)
+                data = getattr(inline, "data", None) if inline is not None else None
+                if not data:
+                    continue
+                raw_bytes = base64.b64decode(data) if isinstance(data, str) else bytes(data)
+                chunks.append(extract_pcm(raw_bytes))
+        if not chunks:
+            raise FatalUpstream(None, "Gemini tidak mengembalikan audio")
+        return b"".join(chunks)
 
     def _sdk_client(self):
         if self._sdk is not None:
             return self._sdk
         from google import genai
 
-        self._sdk = genai.Client(
-            api_key=self.settings.resolved_gemini_key(),
-            http_options={
-                "api_version": "v1beta",
-                "timeout": int(self.settings.gemini_timeout_s * 1000),
-                "retry_options": {"attempts": 1},
-            },
-        )
+        http_options: dict = {
+            "timeout": int(self.settings.gemini_timeout_s * 1000),
+            "retry_options": {"attempts": 1},
+        }
+        if self.settings.google_genai_use_vertexai:
+            project = self.settings.google_cloud_project.strip()
+            location = self.settings.google_cloud_location.strip()
+            vertex_key = self.settings.vertex_api_key.strip()
+            if vertex_key:
+                self._sdk = genai.Client(
+                    vertexai=True,
+                    api_key=vertex_key,
+                    http_options=http_options,
+                )
+            elif project and location:
+                creds = None
+                creds_path = self.settings.google_application_credentials.strip()
+                if creds_path:
+                    from google.oauth2 import service_account
+
+                    creds = service_account.Credentials.from_service_account_file(
+                        creds_path,
+                        scopes=["https://www.googleapis.com/auth/cloud-platform"],
+                    )
+                self._sdk = genai.Client(
+                    vertexai=True,
+                    project=project,
+                    location=location,
+                    credentials=creds,
+                    http_options=http_options,
+                )
+            else:
+                self._sdk = genai.Client(
+                    vertexai=True,
+                    api_key=self.settings.resolved_gemini_key(),
+                    http_options=http_options,
+                )
+        else:
+            http_options["api_version"] = "v1beta"
+            self._sdk = genai.Client(
+                vertexai=False,
+                api_key=self.settings.resolved_gemini_key(),
+                http_options=http_options,
+            )
         return self._sdk
 
     def _raise_mapped(self, exc: Exception) -> None:

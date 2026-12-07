@@ -10,6 +10,11 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_api_key_file: str = ""
+    google_genai_use_vertexai: bool = False
+    google_cloud_project: str = ""
+    google_cloud_location: str = ""
+    google_application_credentials: str = ""
+    vertex_api_key: str = ""
     admin_secret: str
     gemini_tts_model: str = "gemini-3.8-flash-lite-tts"
     allowed_models: str = "gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts"
@@ -74,6 +79,12 @@ class Settings(BaseSettings):
         return (self.gemini_api_key or "").strip()
 
     def gemini_configured(self) -> bool:
+        if self.google_genai_use_vertexai:
+            has_project_loc = bool(
+                self.google_cloud_project.strip() and self.google_cloud_location.strip()
+            )
+            has_key = bool(self.vertex_api_key.strip() or self.resolved_gemini_key())
+            return has_project_loc or has_key
         return bool(self.resolved_gemini_key())
 
     def model_allowlist(self) -> list[str]:
